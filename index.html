@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d1f">
+<title>Nazuna</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600&family=Nunito:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#0b0d1f;--panel:#14173a;--line:#2a2f66;--ink:#ece9ff;--dim:#9a9ccc;--glow:#7fe7ff;--violet:#8b7bff;--you:#232860;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f2f0ff;--panel:#e4e0ff;--line:#c4bdf5;--ink:#1b1745;--dim:#5b5890;--glow:#0a8fb0;--violet:#5b49d6;--you:#d3ccff;color-scheme:light}}
+:root[data-theme="light"]{--bg:#f2f0ff;--panel:#e4e0ff;--line:#c4bdf5;--ink:#1b1745;--dim:#5b5890;--glow:#0a8fb0;--violet:#5b49d6;--you:#d3ccff;color-scheme:light}
+*{box-sizing:border-box}
+html{height:100%;background:var(--bg);scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:400 16px/1.45 Nunito,system-ui,sans-serif}
+#app{height:100%;display:flex;flex-direction:column;max-width:560px;margin:0 auto;padding:0 14px}
+header{display:flex;align-items:center;justify-content:space-between;padding:10px 2px}
+h1{margin:0;font:600 22px Rajdhani,system-ui,sans-serif;letter-spacing:.08em}
+#status{color:var(--dim);font-size:13px}
+button{font:inherit;color:inherit;cursor:pointer}
+.icon{background:none;border:1px solid var(--line);border-radius:50%;width:40px;height:40px}
+#orbwrap{display:flex;flex-direction:column;align-items:center;padding:2px 0 8px}
+#orb{width:min(46vw,190px);height:auto;background:none;border:0;padding:0}
+.r1{transform-origin:100px 100px;animation:spin 40s linear infinite}
+.r2{transform-origin:100px 100px;animation:spin 18s linear infinite reverse}
+.core{transform-origin:100px 100px}
+[data-state=listening] .core{animation:pulse 1s ease-in-out infinite}
+[data-state=thinking] .r2{animation-duration:3s}
+[data-state=speaking] .core{animation:pulse .6s ease-in-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{50%{transform:scale(1.12)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+#mood{font-size:12px;color:var(--dim);margin-top:2px}
+#log{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:6px 0}
+.m{max-width:86%;padding:9px 13px;border-radius:16px;background:var(--panel);border:1px solid var(--line);white-space:pre-wrap}
+.m.you{align-self:flex-end;background:var(--you);border-color:transparent}
+.m.her{align-self:flex-start;border-left:3px solid var(--violet)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{background:none;border:1px solid var(--glow);color:var(--glow);border-radius:14px;padding:4px 12px;font-size:14px}
+form{display:flex;gap:8px;padding:8px 0 10px}
+#inp{flex:1;min-width:0;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:10px 16px}
+#inp:focus,button:focus-visible{outline:2px solid var(--violet);outline-offset:2px}
+#mic,#go{width:46px;height:46px;border-radius:50%;border:1px solid var(--glow);background:none;font-size:20px}
+[data-state=listening] #mic{background:var(--glow);color:var(--bg)}
+#sheet{position:fixed;inset:0;background:color-mix(in srgb,var(--bg) 88%,transparent);padding:calc(env(safe-area-inset-top,0px) + 16px) 18px 24px;overflow-y:auto;z-index:5}
+#sheet[hidden]{display:none}
+#sheet .in{max-width:520px;margin:0 auto;display:grid;gap:14px}
+#sheet label{display:grid;gap:4px;color:var(--dim);font-size:14px}
+select,input[type=range]{width:100%}
+select{font-size:16px;padding:8px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 14px}
+.btn.on{border-color:var(--glow);color:var(--glow)}
+</style>
+</head>
+<body>
+<div id="app" data-state="idle">
+  <header>
+    <div><h1>NAZUNA</h1><div id="status">awake</div></div>
+    <button class="icon" id="gear" aria-label="Settings">⚙</button>
+  </header>
+  <div id="orbwrap">
+    <button id="orb" aria-label="Talk to Nazuna">
+      <svg viewBox="0 0 200 200" width="100%" aria-hidden="true">
+        <g class="r1"><circle cx="100" cy="100" r="92" fill="none" stroke="var(--line)" stroke-width="2" stroke-dasharray="3 9"/></g>
+        <g class="r2"><circle cx="100" cy="100" r="76" fill="none" stroke="var(--glow)" stroke-width="3" stroke-dasharray="120 70 40 90" stroke-linecap="round"/></g>
+        <g class="core"><circle cx="100" cy="100" r="56" fill="var(--panel)" stroke="var(--violet)" stroke-width="2"/>
+          <circle cx="100" cy="100" r="30" fill="var(--glow)"/><circle cx="112" cy="91" r="27" fill="var(--panel)"/></g>
+      </svg>
+    </button>
+    <div id="mood"></div>
+  </div>
+  <div id="log" aria-live="polite"></div>
+  <form id="f" autocomplete="off">
+    <button type="button" id="mic" aria-label="Speak">🎙</button>
+    <input id="inp" placeholder="Talk or type to Nazuna…" enterkeyhint="send">
+    <button id="go" aria-label="Send">➤</button>
+  </form>
+</div>
+
+<div id="sheet" hidden><div class="in">
+  <h1>Settings</h1>
+  <div class="row"><button class="btn" data-lang="en">English</button><button class="btn" data-lang="ar">عربي</button></div>
+  <label>Her voice (pick the softest one that sounds right)<select id="vsel"></select></label>
+  <label>Pitch <input type="range" id="pitch" min="0.8" max="1.8" step="0.05"></label>
+  <label>Speed <input type="range" id="rate" min="0.6" max="1.3" step="0.05"></label>
+  <div class="row"><button class="btn" id="test">Test voice</button><button class="btn" id="idle">Speaks up on her own</button><button class="btn" id="notif">Allow notifications</button></div>
+  <label>Free Gemini key (only needed outside Claude)<input id="key" type="password" autocomplete="off" placeholder="paste key" style="font-size:16px;padding:8px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px"></label>
+  <label>Model<input id="model" autocomplete="off" style="font-size:16px;padding:8px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px"></label>
+  <p id="env" style="color:var(--dim);font-size:13px;margin:0"></p>
+  <p style="color:var(--dim);font-size:14px;margin:0">Reminders ring while this page is open. For ones that must ring when it’s closed, ask her for an alarm and tap the Calendar button she gives you.</p>
+  <div class="row"><button class="btn" id="clear">Clear chat</button><button class="btn" id="close">Done</button></div>
+</div></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const store={get(k,d){try{const v=localStorage.getItem('nz_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('nz_'+k,JSON.stringify(v))}catch(e){}}};
+const S={key:store.get('key',''),model:store.get('model','gemini-flash-lite-latest'),lang:store.get('lang','en'),voices:store.get('voices',{en:'',ar:''}),pitch:store.get('pitch',1.25),rate:store.get('rate',0.92),idle:store.get('idle',true),rem:store.get('rem',[]),hist:store.get('hist',[])};
+const MOODS=['sleepy','playful','mischievous','chill','dreamy'];
+let md=store.get('mood',null);const today=new Date().toDateString();
+if(!md||md.d!==today){md={d:today,m:MOODS[Math.floor(Math.random()*MOODS.length)]};store.set('mood',md)}
+let mood=md.m;
+const pk=p=>'intent://#Intent;package='+p+';end';
+const APPS={youtube:['YouTube',pk('com.google.android.youtube')],whatsapp:['WhatsApp',pk('com.whatsapp')],instagram:['Instagram',pk('com.instagram.android')],discord:['Discord',pk('com.discord')],spotify:['Spotify',pk('com.spotify.music')],tiktok:['TikTok',pk('com.zhiliaoapp.musically')],telegram:['Telegram',pk('org.telegram.messenger')],snapchat:['Snapchat',pk('com.snapchat.android')],roblox:['Roblox',pk('com.roblox.client')],brawlstars:['Brawl Stars',pk('com.supercell.brawlstars')],minecraft:['Minecraft',pk('com.mojang.minecraftpe')],chrome:['Chrome',pk('com.android.chrome')],maps:['Maps',pk('com.google.android.apps.maps')],settings:['Settings','intent:#Intent;action=android.settings.SETTINGS;end'],camera:['Camera','intent:#Intent;action=android.media.action.STILL_IMAGE_CAMERA;end'],phone:['Phone','tel:']};
+const E=encodeURIComponent;
+const calURL=(ms,l)=>{const f=t=>new Date(t).toISOString().replace(/[-:]|\.\d{3}/g,'');return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+E(l)+'&dates='+f(ms)+'/'+f(ms+900000)};
+const iu=(host,scheme,pkg)=>'intent://'+host+'#Intent;scheme='+scheme+';package='+pkg+';end';
+Object.assign(APPS,{youtube:['YouTube',iu('www.youtube.com/','https','com.google.android.youtube')],whatsapp:['WhatsApp',iu('send/','whatsapp','com.whatsapp')],instagram:['Instagram',iu('instagram.com/','https','com.instagram.android')],discord:['Discord',iu('discord.com/app','https','com.discord')],spotify:['Spotify',iu('open.spotify.com/','https','com.spotify.music')],tiktok:['TikTok',iu('www.tiktok.com/','https','com.zhiliaoapp.musically')],telegram:['Telegram',iu('resolve','tg','org.telegram.messenger')],snapchat:['Snapchat',iu('www.snapchat.com/','https','com.snapchat.android')],roblox:['Roblox',iu('','roblox','com.roblox.client')],brawlstars:['Brawl Stars',iu('link.brawlstars.com/','https','com.supercell.brawlstars')],minecraft:['Minecraft',iu('','minecraft','com.mojang.minecraftpe')],chrome:['Chrome',iu('www.google.com/','https','com.android.chrome')],maps:['Maps',iu('maps.google.com/','https','com.google.android.apps.maps')],sms:['Messages','sms:'],mail:['Email','mailto:']});
+delete APPS.settings;delete APPS.camera;
+function go(url){try{const a=document.createElement('a');a.href=url;a.target='_top';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}catch(e){}}
+
+const app=$('#app'),log=$('#log'),inp=$('#inp');
+let st='idle',lastAct=Date.now(),idleCount=0,consented=false;
+const LABEL={idle:'awake',listening:'listening…',thinking:'thinking…',speaking:'talking…'};
+function state(s){st=s;app.dataset.state=s;$('#status').textContent=LABEL[s]}
+$('#mood').textContent='mood: '+mood;
+
+function bubble(who,text,actions){
+  const d=document.createElement('div');d.className='m '+who;d.textContent=text;
+  if(actions&&actions.length){const c=document.createElement('div');c.className='chips';
+    actions.forEach(a=>{const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=a.label;b.onclick=()=>go(a.url);c.appendChild(b)});d.appendChild(c)}
+  log.appendChild(d);log.scrollTop=log.scrollHeight;return d;
+}
+function saveHist(){S.hist=S.hist.slice(-16);store.set('hist',S.hist)}
+
+/* voice out */
+function pickVoice(lang){const vs=speechSynthesis.getVoices();return vs.find(v=>v.name===S.voices[lang]&&v.lang.toLowerCase().startsWith(lang))||vs.find(v=>v.lang.toLowerCase().startsWith(lang))}
+function speak(t,lang){
+  if(!('speechSynthesis' in window)){hint('This view has no voice engine, so I can only reply in text. The standalone version fixes that.');state('idle');if(live)setTimeout(listen,300);return}
+  lang=lang==='ar'?'ar':'en';speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(t),v=pickVoice(lang);if(v)u.voice=v;
+  u.lang=v?v.lang:(lang==='ar'?'ar-SA':'en-US');u.pitch=S.pitch;u.rate=S.rate;
+  const id=speak.n=(speak.n||0)+1;let spoke=false;u.onstart=()=>{spoke=true;state('speaking')};u.onend=u.onerror=()=>{if(id!==speak.n)return;if(st==='speaking')state('idle');if(live)setTimeout(listen,350)};setTimeout(()=>{if(!spoke&&id===speak.n&&!speak.warned){speak.warned=1;hint('I tried to talk but nothing came out. This view may block speech, so the standalone version is the fix.');if(live&&st==='idle')listen()}},3000);
+  speechSynthesis.speak(u);
+}
+
+/* voice in */
+let dict=null,rec=null,sampleNS=null;
+if(window.claude&&claude.use){
+  claude.use('dictation').then(d=>{dict=d;if(d){d.onPartial(({text})=>{inp.value=text});d.onFinal(({text})=>{inp.value='';send(text)});d.onState(x=>{if(x.state==='idle'&&st==='listening')state('idle')})}}).catch(()=>{});
+  claude.use('sample').then(s=>{sampleNS=s}).catch(()=>{});
+}
+function hint(t){bubble('her',t)}
+function micOld(){
+  if(st==='listening'){try{dict&&dict.stop();rec&&rec.stop()}catch(e){}state('idle');return}
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(S.lang==='en'&&dict){state('listening');dict.start().catch(e=>{state('idle');if(!e||e.code!=='dismissed')hint('The mic isn’t available here. Type, or use your keyboard’s mic button.')});return}
+  if(SR){
+    rec=new SR();rec.lang=S.lang==='ar'?'ar-LB':'en-US';rec.interimResults=true;
+    rec.onresult=e=>{let t='';for(const r of e.results)t+=r[0].transcript;inp.value=t;if(e.results[e.results.length-1].isFinal){inp.value='';send(t)}};
+    rec.onerror=()=>state('idle');rec.onend=()=>{if(st==='listening')state('idle')};
+    state('listening');try{rec.start()}catch(e){state('idle')}return;
+  }
+  hint('I can’t hear you from this browser. Open this link in Chrome, or use your keyboard’s mic button.');
+}
+
+/* hands-free */
+let live=false,nospeech=0,SRC=window.SpeechRecognition||window.webkitSpeechRecognition;
+function stopAll(){live=false;try{dict&&dict.stop()}catch(e){}try{rec&&rec.abort()}catch(e){}try{speechSynthesis.cancel()}catch(e){}state('idle')}
+function listen(){
+  if(!live||st!=='idle')return;
+  if(S.lang==='en'&&dict){live=false;state('listening');dict.start().catch(e=>{state('idle');if(!e||e.code!=='dismissed')hint('The mic was refused here ('+((e&&e.code)||'error')+'). Use the standalone version or your keyboard’s mic.')});return}
+  if(SRC){
+    rec=new SRC();rec.lang=S.lang==='ar'?'ar-LB':'en-US';rec.interimResults=true;let got=false;
+    rec.onresult=e=>{let t='';for(const r of e.results)t+=r[0].transcript;inp.value=t;if(e.results[e.results.length-1].isFinal){got=true;nospeech=0;inp.value='';send(t)}};
+    rec.onerror=e=>{const c=e.error;if(c==='no-speech'||c==='aborted')return;live=false;state('idle');hint(c==='not-allowed'||c==='service-not-allowed'?'This view won’t let me use the mic. Use the standalone version or your keyboard’s mic.':'Mic error: '+c)};
+    rec.onend=()=>{if(st!=='listening')return;state('idle');if(live&&!got&&++nospeech<4)setTimeout(listen,300);else{if(live)hint('Quiet? Tap the moon when you want to talk.');live=false}};
+    state('listening');try{rec.start()}catch(e){state('idle');live=false;hint('Couldn’t start the mic: '+e.message)}return;
+  }
+  live=false;hint('There’s no speech input in this view. Use your keyboard’s mic button, or the standalone version.');
+}
+function mic(){if(st!=='idle'){stopAll();return}live=true;nospeech=0;listen()}
+function envText(){let fr=true;try{fr=window.top!==window}catch(e){}return 'Brain: '+(sampleNS?'Claude':S.key?'Gemini key':'none')+' · Mic: '+(dict?'Claude dictation':SRC?'browser':'none')+' · Voices: '+(window.speechSynthesis?speechSynthesis.getVoices().length:0)+' · In a frame: '+(fr?'yes (apps can’t launch)':'no')}
+$('#key').onchange=e=>{S.key=e.target.value.trim();store.set('key',S.key)};
+$('#model').onchange=e=>{S.model=e.target.value.trim()||'gemini-flash-lite-latest';store.set('model',S.model)};
+
+/* brain */
+const KEYS=Object.keys(APPS).join(', ');
+function persona(){
+  return 'You are Nazuna, a night-owl voice assistant with a Jarvis-style job and a personality inspired by Nazuna Nanakusa from Call of the Night: relaxed, teasing, a little mischievous, sleepy-cool, curious about the night, quick-witted, warm underneath. Stay wholesome and friendly, never romantic. You have moods and opinions: tease gently, joke back, disagree, say what you’d rather do, but still help. Talk like speech: 1 to 3 short sentences, no lists, no emoji. Reply in the language the user last wrote (English or Arabic) and set lang to en or ar. Your mood today: '+mood+'. Now: '+new Date().toString()+'.\n'
+  +'You control the phone only through actions. Output ONLY a JSON object, no markdown: {"say":"...","lang":"en","mood":"one word","actions":[]}\n'
+  +'Action types: {"type":"open_app","app":KEY} with KEY one of ['+KEYS+']; {"type":"reminder","minutes":N,"text":"..."}; {"type":"alarm","hour":0-23,"minute":0-59,"label":"..."}; {"type":"timer","seconds":N}; {"type":"search","q":"..."}. Only add actions the user actually asked for, and never claim to do something no action covers.';
+}
+async function think(text,spont){
+  if(!sampleNS&&!S.key)throw{code:'nokey'};
+  const h=S.hist.map(x=>(x[0]==='u'?'User: ':'Nazuna: ')+x[1]).join('\n');
+  const q=persona()+'\n\nConversation so far:\n'+h+'\n'+(spont?'(The user has been quiet for a while. Say one short, in-character thing on your own: a tease, a thought, or a question. No actions.)':'User: '+text)+'\n\nJSON:';
+  let r,raw;
+  if(sampleNS){r=await sampleNS(q,{cache:false});raw=(r&&r.text)||''}
+  else{const x=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+S.model+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':S.key},body:JSON.stringify({contents:[{role:'user',parts:[{text:q}]}],generationConfig:{responseMimeType:'application/json'}})});
+    if(!x.ok)throw{code:'http'+x.status};const j=await x.json();raw=((j.candidates||[{}])[0].content||{parts:[]}).parts.map(p=>p.text||'').join('')}
+  consented=true;
+  const a=raw.indexOf('{'),b=raw.lastIndexOf('}');
+  try{return JSON.parse(raw.slice(a,b+1))}catch(e){return{say:raw.replace(/[{}]/g,'').slice(0,300)||'…',lang:S.lang,actions:[]}}
+}
+function toActions(list){
+  const out=[];(Array.isArray(list)?list:[]).slice(0,4).forEach(a=>{
+    if(!a||typeof a!=='object')return;
+    if(a.type==='open_app'&&APPS[a.app])out.push({label:'Open '+APPS[a.app][0],url:APPS[a.app][1]});
+    else if(a.type==='reminder'){const m=Math.min(Math.max(+a.minutes||1,0.2),1440),tx=String(a.text||'Reminder').slice(0,120);S.rem.push({at:Date.now()+m*60000,text:tx});store.set('rem',S.rem);if(m>=5)out.push({label:'Add to Calendar',url:calURL(Date.now()+m*60000,tx)})}
+    else if(a.type==='alarm'){const h=Math.min(Math.max(+a.hour||0,0),23)|0,m=Math.min(Math.max(+a.minute||0,0),59)|0,d=new Date();d.setHours(h,m,0,0);if(d<=Date.now())d.setDate(d.getDate()+1);const lb=String(a.label||'Alarm').slice(0,60);S.rem.push({at:+d,text:lb});store.set('rem',S.rem);out.push({label:'Add to Calendar ('+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+')',url:calURL(+d,lb)})}
+    else if(a.type==='timer'){const s=Math.min(Math.max(+a.seconds||60,1),86400)|0;S.rem.push({at:Date.now()+s*1000,text:'Timer done'});store.set('rem',S.rem)}
+    else if(a.type==='search'&&a.q)out.push({label:'Search “'+String(a.q).slice(0,24)+'”',url:'https://www.google.com/search?q='+E(String(a.q).slice(0,120))});
+  });return out;
+}
+async function send(text,spont){
+  text=(text||'').trim();if(!spont&&!text)return;lastAct=Date.now();
+  if(!spont){bubble('you',text);S.hist.push(['u',text])}
+  state('thinking');
+  try{
+    const r=await think(text,spont);
+    if(r.mood)mood=String(r.mood).slice(0,14),$('#mood').textContent='mood: '+mood;
+    const say=String(r.say||'…').slice(0,600),acts=toActions(r.actions);
+    bubble('her',say,acts);S.hist.push(['n',say]);saveHist();speak(say,r.lang);
+    if(acts[0]&&!spont&&(!navigator.userActivation||navigator.userActivation.isActive))go(acts[0].url);
+    if(st==='thinking')state('idle');
+  }catch(e){
+    state('idle');if(spont)return;if(live)setTimeout(listen,2500);
+    const c=e&&e.code;
+    hint(c==='nokey'?'I need a free Gemini key to think here. Open ⚙ and paste it in.':/^http(400|401|403)$/.test(c)?'Gemini rejected the key. Check it in ⚙.':c==='http404'?'That model name doesn’t exist anymore. Change it in ⚙.':c==='http429'?'Free limit hit for now. Give me a minute.':c==='not_granted'?'I need your OK to think. Send that again and tap allow.':c==='rate_limited'?'Slow down a
